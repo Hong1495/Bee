@@ -1,10 +1,19 @@
-# 古典电台
+# 在线电台
 
-侧栏「播放」分组中，「古典电台」位于「正在播放」下方。电台独立于本地与 Music 资料库，首次使用不需要订阅或连接 Music。
+侧栏「播放」分组中，「电台」位于「正在播放」下方。电台独立于本地与 Music 资料库，首次使用不需要订阅或连接 Music。
 
-频道在左侧电台子菜单中纵向排列，使用固定乐器图标。播放页不放频道卡片或宣传文案，控制栏复用正在播放页样式；画面四周渐隐融入应用背景。
+频道在左侧电台子菜单中按风格分组纵向排列，使用独立矢量图标。播放页根据当前电台类型切换专属的原创 SVG 场景与明暗配色，控制栏复用正在播放页样式；画面四周渐隐融入应用背景。
 
-首批频道：YourClassical Radio、Peaceful Piano、Chamber Music、Relax。连接官方 HTTPS AAC 直播，约 128 kbps、44.1 kHz、立体声。播放由 WebKit 的 HTMLAudioElement 承担，不保存录音、不代理转播。频道在 `src/radio.ts` 集中维护，新增域名须同步更新 Tauri CSP 的 media-src 白名单。
+## 电台类型与专属场景
+
+| 类型 | 专属场景 | 收录来源与频道 | 直播格式与元数据 |
+| :--- | :--- | :--- | :--- |
+| **古典（classical）** | 维也纳金色大厅（`GoldenHall`） | YourClassical（综合古典、宁静钢琴、室内乐、舒缓古典） | 128 kbps AAC，ICY 探测 |
+| **爵士（jazz）** | 深夜地下爵士酒廊（`JazzClub`） | FIP Jazz（Radio France）、Radio Swiss Jazz（SRG SSR） | 192 kbps AAC，FIP 官方 JSON API / SRG ICY 探测 |
+| **氛围（ambient）** | 山巅极光天文台（`AmbientObservatory`） | SomaFM（Groove Salad、Drone Zone、Secret Agent） | 128 kbps AAC，ICY 探测 |
+| **杂食（eclectic）** | 海岸中世纪现代听音室（`ListeningRoom`） | Radio Paradise（Main、Mellow、World / Etc） | 320 kbps AAC，ICY 探测 |
+
+所有电台连接官方 HTTPS 直连流，播放由 WebKit 的 HTMLAudioElement 承担，不保存录音、不代理转播。频道在 `src/radio.ts` 集中维护，新增域名须同步更新 Tauri CSP 的 `media-src` 白名单。
 
 ## 交互与显示
 

@@ -4,8 +4,8 @@ import { installUISounds, setUISoundsEnabled } from './uiSounds';
 import { useRadioMetadata } from './useRadioMetadata';
 import { PlaybackVolume } from './PlaybackVolume';
 import { RadioHall } from './RadioHall';
-import { ViolinIcon, RadioInstrumentIcon } from './ViolinIcon';
-import { radioStations } from './radio';
+import { RadioInstrumentIcon, RadioReceiverIcon } from './ViolinIcon';
+import { radioGenres, radioStations } from './radio';
 import { EmptyScore } from './EmptyScore';
 import { Artwork } from './Artwork';
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
@@ -64,6 +64,8 @@ export default function App() {
   const radioMetadata = useRadioMetadata(music.radio);
   const { albums, currentId, playing, track } = music;
   const selected=albums.find(item=>item.id===selectedId)??null;
+  const radioPage = !selected && page === 'radio';
+  const radioStation = music.radio.station ?? music.lastRadioStation;
   const previousSource=useRef(music.source);
   const album = music.currentAlbum;
   const trackIndex = album?.tracks.findIndex(item => item.id === track?.id) ?? -1;
@@ -226,8 +228,8 @@ export default function App() {
   }, [themeMode]);
   useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
   useEffect(() => {
-    if (isTauri()) queueContentBacking(theme === 'dark', sidebarOpen ? sidebarWidth : 0, page === 'radio' && !selected);
-  }, [theme, sidebarOpen, sidebarWidth, page, selected]);
+    if (isTauri()) queueContentBacking(theme === 'dark', sidebarOpen ? sidebarWidth : 0, radioPage ? radioStation.genre : null);
+  }, [theme, sidebarOpen, sidebarWidth, radioPage, radioStation.genre]);
   useEffect(() => { localStorage.setItem('bee-view', JSON.stringify(view)); }, [view]);
   useEffect(() => { document.documentElement.dataset.native = String(isTauri()); }, []);
   useEffect(() => { localStorage.removeItem('bee-icon'); }, []);
@@ -340,20 +342,18 @@ export default function App() {
     }
   };
   const playlistName = activeList?.name ?? t("播放列表");
-  const radioPage = !selected && page === 'radio';
-  const radioStation = music.radio.station ?? music.lastRadioStation;
   const pageTitle = radioPage ? radioMetadata?.title || t(radioStation.label) : page === 'artists' ? searchResults.activeArtist || (search ? t("搜索结果") : t("艺术家")) : page === 'library' ? t("专辑") : page === 'playlists' ? playlistName : page === 'settings' ? t("设置") : track?.title || t("正在播放");
   const playbackArtist = page === 'playing' && !selected ? track?.artist?.trim() : '';
   const isCollection = ['library', 'artists', 'playlists'].includes(page);
   const navItems: { page: Page; label: string; icon: React.ReactNode }[] = [
     { page: 'playing', label: t("正在播放"), icon: <Headphones size={19}/> },
-    { page: 'radio', label: t('古典电台'), icon: <ViolinIcon size={19}/> },
+    { page: 'radio', label: t('电台'), icon: <RadioReceiverIcon size={19}/> },
     { page: 'artists', label: t("艺术家"), icon: <Users size={19}/> },
     { page: 'library', label: t("专辑"), icon: <Disc3 size={19}/> },
     { page: 'playlists', label: t("播放列表"), icon: <ListMusic size={19}/> },
   ];
 
-  return <div onContextMenu={suppressBrowserMenu} style={{ '--sidebar-width': `${sidebarWidth}px` } as CSSProperties} className={`app native-redesign ${radioPage ? 'classical-mode' : ''} ${visible ? '' : 'app-hidden'} ${sidebarOpen ? '' : 'sidebar-collapsed'} ${sidebarPeek.open ? 'sidebar-peeking' : ''} ${page === 'artists' ? 'three-column' : ''}`}>
+  return <div onContextMenu={suppressBrowserMenu} style={{ '--sidebar-width': `${sidebarWidth}px` } as CSSProperties} className={`app native-redesign ${radioPage ? `radio-mode radio-genre-${radioStation.genre}` : ''} ${visible ? '' : 'app-hidden'} ${sidebarOpen ? '' : 'sidebar-collapsed'} ${sidebarPeek.open ? 'sidebar-peeking' : ''} ${page === 'artists' ? 'three-column' : ''}`}>
     {playlistDialog&&<PlaylistDialog state={playlistDialog} lists={customLists} onSave={saveListDialog} onClose={()=>setPlaylistDialog(null)}/>}
     {addingSongs&&activeList?.managed&&<PlaylistSongs albums={albums} existing={playlistIds} onClose={()=>setAddingSongs(false)} onSave={ids=>music.editPlaylist({operation:'add',id:playlist,trackIds:ids})}/>}
     <UpdateIndicator updater={updater} open={updateOpen} setOpen={setUpdateOpen}/>
@@ -367,15 +367,15 @@ export default function App() {
       <nav aria-label={group}>{navItems.filter(item => (['playing','radio'].includes(item.page)) === (index === 1)).map(item => {
         const navButton = <button key={item.page} aria-label={item.label} aria-current={page === item.page ? 'page' : undefined} className={`nav-item ${page === item.page ? 'selected' : ''}`} onClick={() => {if(item.page==='radio')setRadioExpanded(true);navigate(item.page);}}>{item.icon}<span>{item.label}</span>{(item.page === 'radio' ? music.radio.phase==='playing' : item.page === 'playing' && !music.radio.station && playing) && <span className="equalizer"><i/><i/><i/></span>}</button>;
         return item.page==='radio' ? <div key={item.page} className="radio-navigation-row">{navButton}<button className="radio-disclosure" aria-label={t('选择电台频道')} aria-expanded={radioExpanded} aria-controls="radio-sidebar-channels" onClick={()=>setRadioExpanded(value=>!value)}><ChevronRight size={13}/></button></div> : navButton;
-      })}{index===1&&radioExpanded&&<div id="radio-sidebar-channels" className="radio-sidebar-channels" role="group" aria-label={t('选择电台频道')}>{radioStations.map(station=><button key={station.id} className={`radio-channel ${radioPage&&radioStation.id===station.id?'selected':''}`} aria-pressed={radioPage&&radioStation.id===station.id} disabled={music.transportBusy} onClick={()=>{navigate('radio');if(music.radio.station?.id!==station.id||!['playing','connecting','buffering','retrying'].includes(music.radio.phase))void music.playRadio(station);}}><RadioInstrumentIcon kind={station.id}/><span>{t(station.label)}</span>{music.radio.station?.id===station.id&&music.radio.phase==='playing'&&<span className="equalizer"><i/><i/><i/></span>}</button>)}</div>}</nav>
+      })}{index===1&&radioExpanded&&<div id="radio-sidebar-channels" className="radio-sidebar-channels" role="group" aria-label={t('选择电台频道')}>{radioGenres.map(genre=><div key={genre.id}><div className="radio-genre-heading">{t(genre.label)}</div>{radioStations.filter(station=>station.genre===genre.id).map(station=><button key={station.id} className={`radio-channel ${radioPage&&radioStation.id===station.id?'selected':''}`} aria-pressed={radioPage&&radioStation.id===station.id} disabled={music.transportBusy} onClick={()=>{navigate('radio');if(music.radio.station?.id!==station.id||!['playing','connecting','buffering','retrying'].includes(music.radio.phase))void music.playRadio(station);}}><RadioInstrumentIcon kind={station.id}/><span>{t(station.label)}</span>{music.radio.station?.id===station.id&&music.radio.phase==='playing'&&<span className="equalizer"><i/><i/><i/></span>}</button>)}</div>)}</div>}</nav>
       </section>)}
       <div className="sidebar-bottom"><button aria-label={t("设置")} className={`nav-item ${page === 'settings' ? 'selected' : ''}`} onClick={() => navigate('settings')}><Settings2 size={18}/><span>{t("设置")}</span></button></div>
     </aside>
 
-    {sidebarOpen && <SidebarDivider width={sidebarWidth} onChange={setSidebarWidth} onPreview={width => { if (isTauri()) queueContentBacking(theme === 'dark', width, radioPage); }}/>}
+    {sidebarOpen && <SidebarDivider width={sidebarWidth} onChange={setSidebarWidth} onPreview={width => { if (isTauri()) queueContentBacking(theme === 'dark', width, radioPage ? radioStation.genre : null); }}/>}
     <main className="main">
       <header className="topbar" onMouseDown={dragWindow}>
-        <div className="toolbar-leading">{radioPage ? <div className="playback-heading radio-heading"><span className="playback-heading-title" title={pageTitle}>{pageTitle}</span>{radioMetadata&&<span className="playback-heading-artist" title={[radioMetadata.credit,t(radioStation.label)].filter(Boolean).join(' · ')}>{radioMetadata.credit&&<span>{radioMetadata.credit}</span>}<span className="radio-heading-station" title="YourClassical · American Public Media">{t(radioStation.label)}</span></span>}</div> : playbackArtist ? <div className="playback-heading">
+        <div className="toolbar-leading">{radioPage ? <div className="playback-heading radio-heading"><span className="playback-heading-title" title={pageTitle}>{pageTitle}</span>{radioMetadata&&<span className="playback-heading-artist" title={[radioMetadata.credit,t(radioStation.label)].filter(Boolean).join(' · ')}>{radioMetadata.credit&&<span>{radioMetadata.credit}</span>}<span className="radio-heading-station" title={radioStation.source}>{t(radioStation.label)}</span></span>}</div> : playbackArtist ? <div className="playback-heading">
           <span className="playback-heading-title" title={pageTitle}>{pageTitle}</span>
           <span className="playback-heading-artist" title={playbackArtist}>{playbackArtist}</span>
         </div> : <span>{selected ? selected.title : pageTitle}</span>}</div>

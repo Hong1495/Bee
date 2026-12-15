@@ -54,12 +54,18 @@ fn titlebar_double_click(window: tauri::WebviewWindow) -> Result<(), String> {
 }
 
 // Match the content palette even during frames WebKit has not painted yet.
-fn content_backing_color(dark: bool, classical: bool) -> (f64, f64, f64) {
-    match (dark, classical) {
-        (false, true) => (198.0, 173.0, 125.0), // #c6ad7d
-        (true, true) => (107.0, 91.0, 63.0), // #6b5b3f
-        (false, false) => (247.0, 247.0, 249.0),
-        (true, false) => (41.0, 42.0, 46.0),
+fn content_backing_color(dark: bool, scene: Option<&str>) -> (f64, f64, f64) {
+    match (dark, scene) {
+        (false, Some("classical")) => (198.0, 173.0, 125.0), // #c6ad7d
+        (true, Some("classical")) => (107.0, 91.0, 63.0),    // #6b5b3f
+        (false, Some("jazz")) => (188.0, 197.0, 208.0),      // #bcc5d0
+        (true, Some("jazz")) => (37.0, 48.0, 64.0),          // #253040
+        (false, Some("ambient")) => (184.0, 199.0, 196.0),   // #b8c7c4
+        (true, Some("ambient")) => (34.0, 49.0, 53.0),       // #223135
+        (false, Some("eclectic")) => (205.0, 185.0, 167.0),  // #cdb9a7
+        (true, Some("eclectic")) => (59.0, 45.0, 38.0),      // #3b2d26
+        (false, _) => (247.0, 247.0, 249.0),
+        (true, _) => (41.0, 42.0, 46.0),
     }
 }
 
@@ -67,7 +73,12 @@ fn content_backing_color(dark: bool, classical: bool) -> (f64, f64, f64) {
 // window. A transparent WKWebView can otherwise expose glass at the trailing
 // edge while WebKit catches up with live resize.
 #[cfg(target_os = "macos")]
-fn update_content_backing(native: &objc2_app_kit::NSWindow, dark: bool, sidebar_width: f64, classical: bool) {
+fn update_content_backing(
+    native: &objc2_app_kit::NSWindow,
+    dark: bool,
+    sidebar_width: f64,
+    scene: Option<&str>,
+) {
     use objc2::{MainThreadMarker, MainThreadOnly, Message};
     use objc2_app_kit::{
         NSAutoresizingMaskOptions, NSBox, NSBoxType, NSColor, NSView, NSWindowOrderingMode,
@@ -109,7 +120,7 @@ fn update_content_backing(native: &objc2_app_kit::NSWindow, dark: bool, sidebar_
     frame.origin.x += sidebar_width;
     frame.size.width = (frame.size.width - sidebar_width).max(0.0);
     backing.setFrame(frame);
-    let (r, g, b) = content_backing_color(dark, classical);
+    let (r, g, b) = content_backing_color(dark, scene);
     backing.setFillColor(&NSColor::colorWithSRGBRed_green_blue_alpha(
         r / 255.0,
         g / 255.0,
@@ -123,7 +134,7 @@ fn set_content_backing(
     window: tauri::WebviewWindow,
     dark: bool,
     sidebar_width: f64,
-    classical: bool,
+    scene: Option<String>,
 ) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
@@ -135,7 +146,7 @@ fn set_content_backing(
                         unsafe { &*(ptr as *const objc2_app_kit::NSWindow) },
                         dark,
                         sidebar_width,
-                        classical,
+                        scene.as_deref(),
                     );
                 }
             })
@@ -224,7 +235,7 @@ fn main() {
                     // the animation appropriate to the current system settings.
                     native.setFrameAutosaveName(&NSString::from_str("BeeMainWindow"));
                     native.setAnimationBehavior(objc2_app_kit::NSWindowAnimationBehavior::Default);
-                    update_content_backing(native, false, 220.0, false);
+                    update_content_backing(native, false, 220.0, None);
                 }
             }
             Ok(())
@@ -332,5 +343,14 @@ mod window_tests {
         assert_eq!(reopen_action(true, true), ReopenAction::RestoreFromDock);
         assert_eq!(reopen_action(false, false), ReopenAction::ShowClosedWindow);
         assert_eq!(reopen_action(false, true), ReopenAction::None);
+    }
+    #[test]
+    fn backing_color_varies_by_scene_and_theme() {
+        assert_eq!(content_backing_color(false, None), (247.0, 247.0, 249.0));
+        assert_eq!(content_backing_color(true, None), (41.0, 42.0, 46.0));
+        assert_eq!(content_backing_color(false, Some("classical")), (198.0, 173.0, 125.0));
+        assert_eq!(content_backing_color(true, Some("jazz")), (37.0, 48.0, 64.0));
+        assert_eq!(content_backing_color(false, Some("ambient")), (184.0, 199.0, 196.0));
+        assert_eq!(content_backing_color(true, Some("eclectic")), (59.0, 45.0, 38.0));
     }
 }

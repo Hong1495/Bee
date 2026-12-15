@@ -1,10 +1,27 @@
-// Published for radio apps by YourClassical. Keep endpoints separate from playback.
-// https://www.yourclassical.org/story/2018/04/18/listen-to-yourclassical-streams-online-internet-radio
+export type RadioGenre = 'classical' | 'jazz' | 'ambient' | 'eclectic';
+
+export const radioGenres = [
+  { id: 'classical', label: '古典' },
+  { id: 'jazz', label: '爵士' },
+  { id: 'ambient', label: '氛围' },
+  { id: 'eclectic', label: '杂食' },
+] as const satisfies readonly { id: RadioGenre; label: string }[];
+
+// Curated public and listener-supported HTTPS AAC radio streams.
+// Keep endpoints separate from playback.
 export const radioStations = [
-  { id: 'ycradio', name: 'YourClassical Radio', label: '综合古典', description: '交响、协奏与经典作品，全天相伴。', url: 'https://ycradio.stream.publicradio.org/ycradio.aac' },
-  { id: 'peacefulpiano', name: 'Peaceful Piano', label: '宁静钢琴', description: '让琴键之间的留白，陪你慢下来。', url: 'https://peacefulpiano.stream.publicradio.org/peacefulpiano.aac' },
-  { id: 'chambermusic', name: 'Chamber Music', label: '室内乐', description: '聆听弦乐与管乐之间亲密的对话。', url: 'https://chambermusic.stream.publicradio.org/chambermusic.aac' },
-  { id: 'relax', name: 'Relax', label: '舒缓古典', description: '柔和的旋律，给日常一点安静。', url: 'https://relax.stream.publicradio.org/relax.aac' },
+  { id: 'ycradio', genre: 'classical' as RadioGenre, name: 'YourClassical Radio', label: '综合古典', source: 'YourClassical · American Public Media', description: '交响、协奏与经典作品，全天相伴。', url: 'https://ycradio.stream.publicradio.org/ycradio.aac' },
+  { id: 'peacefulpiano', genre: 'classical' as RadioGenre, name: 'Peaceful Piano', label: '宁静钢琴', source: 'YourClassical · American Public Media', description: '让琴键之间的留白，陪你慢下来。', url: 'https://peacefulpiano.stream.publicradio.org/peacefulpiano.aac' },
+  { id: 'chambermusic', genre: 'classical' as RadioGenre, name: 'Chamber Music', label: '室内乐', source: 'YourClassical · American Public Media', description: '聆听弦乐与管乐之间亲密的对话。', url: 'https://chambermusic.stream.publicradio.org/chambermusic.aac' },
+  { id: 'relax', genre: 'classical' as RadioGenre, name: 'Relax', label: '舒缓古典', source: 'YourClassical · American Public Media', description: '柔和的旋律，给日常一点安静。', url: 'https://relax.stream.publicradio.org/relax.aac' },
+  { id: 'fipjazz', genre: 'jazz' as RadioGenre, name: 'FIP Jazz', label: 'FIP 爵士', source: 'FIP · Radio France', description: '从经典咆勃到当代灵性爵士，来自巴黎。', url: 'https://icecast.radiofrance.fr/fipjazz-hifi.aac?id=radiofrance' },
+  { id: 'swissjazz', genre: 'jazz' as RadioGenre, name: 'Radio Swiss Jazz', label: '瑞士爵士', source: 'Radio Swiss Jazz · SRG SSR', description: '全天无打扰的经典摇摆、波普与拉丁爵士。', url: 'https://stream.srg-ssr.ch/srgssr/rsj/aac/192' },
+  { id: 'groovesalad', genre: 'ambient' as RadioGenre, name: 'Groove Salad', label: '弛放电子', source: 'SomaFM', description: '温暖的氛围节拍与慢节奏电子律动。', url: 'https://ice1.somafm.com/groovesalad-128-aac' },
+  { id: 'dronezone', genre: 'ambient' as RadioGenre, name: 'Drone Zone', label: '深空氛围', source: 'SomaFM', description: '无鼓点的深邃空间音景与长线条织体。', url: 'https://ice1.somafm.com/dronezone-128-aac' },
+  { id: 'secretagent', genre: 'ambient' as RadioGenre, name: 'Secret Agent', label: '间谍酒廊', source: 'SomaFM', description: '电影感十足的沙龙爵士、弛放与 Bossa Nova。', url: 'https://ice1.somafm.com/secretagent-128-aac' },
+  { id: 'rpmain', genre: 'eclectic' as RadioGenre, name: 'Radio Paradise Main', label: '精选杂食', source: 'Radio Paradise', description: '由 DJ 精心衔接的摇滚、民谣、电子与世界之声。', url: 'https://stream.radioparadise.com/aac-320' },
+  { id: 'rpmellow', genre: 'eclectic' as RadioGenre, name: 'Radio Paradise Mellow', label: '柔和时光', source: 'Radio Paradise', description: '松弛、温柔且不设风格边界的随性选曲。', url: 'https://stream.radioparadise.com/mellow-320' },
+  { id: 'rpworld', genre: 'eclectic' as RadioGenre, name: 'Radio Paradise World', label: '世界音乐', source: 'Radio Paradise', description: '跨越洲际的传统声响与当代跨界律动。', url: 'https://stream.radioparadise.com/world-etc-320' },
 ] as const;
 export type RadioStation = typeof radioStations[number];
 export type RadioPhase = 'idle' | 'connecting' | 'playing' | 'buffering' | 'retrying' | 'stopped' | 'error';

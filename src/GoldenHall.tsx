@@ -126,7 +126,7 @@ function FloatingScore() {
 }
 
 export function GoldenHall({ active }: { active:boolean }) {
-  return <svg className={`golden-hall-art ${active?'is-performing':''}`} viewBox="0 45 1200 670" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+  return <svg className={`radio-scene-art golden-hall-art ${active?'is-performing':''}`} viewBox="0 45 1200 670" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
     <defs>
       <filter id="hallNightTone" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
         <feComponentTransfer>
